@@ -50,8 +50,8 @@ class SupportController {
 
         String tool = chooseWithModel(body.question());
         String router = "llm";
-        if (tool == null) {
-            router = "keywords";
+        if (tool.startsWith("!")) {
+            router = "keywords (" + tool.substring(1) + ")";
             String q = body.question().toLowerCase();
             tool = q.matches("(?s).*(late|delay|why|slow|long).*") ? "get_delay_reason" : "get_order_status";
         }
@@ -115,9 +115,9 @@ class SupportController {
         };
     }
 
-    /** Function calling. Returns null if no key is set or the call fails. */
+    /** Function calling. Returns "!reason" if the model cannot be used. */
     private String chooseWithModel(String question) {
-        if (apiKey.isBlank()) return null;
+        if (apiKey.isBlank()) return "!no API key";
         try {
             var request = Map.of(
                 "contents", List.of(Map.of("role", "user", "parts", List.of(Map.of("text", question)))),
@@ -133,9 +133,12 @@ class SupportController {
                 String name = part.path("functionCall").path("name").asText("");
                 if (TOOLS.contains(name)) return name;
             }
+        } catch (org.springframework.web.client.RestClientResponseException e) {
+            return "!HTTP " + e.getStatusCode().value() + " from " + model;
         } catch (Exception e) {
             org.slf4j.LoggerFactory.getLogger(getClass()).warn("Model call failed: {}", e.getClass().getSimpleName());
+            return "!" + e.getClass().getSimpleName();
         }
-        return null;
+        return "!no function call in reply";
     }
 }
