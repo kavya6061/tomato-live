@@ -10,5 +10,6 @@ spring:
     scheduling: {pool: {size: 3}}
 app:
   jwt-secret: ${JWT_SECRET}
+  webhook-secret: ${WEBHOOK_SECRET}
   eval-enabled: ${EVAL_ENABLED:false}
 springdoc: {swagger-ui: {path: /docs}}
