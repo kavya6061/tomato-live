@@ -23,7 +23,7 @@ class Dispatcher {
         this.db = db; this.redis = redis; this.tx = tx;
     }
 
-    @Scheduled(fixedDelay = 200)
+    @Scheduled(fixedDelay = 1000)
     void run() {
         for (int i = 0; i < 100; i++)
             if (!Boolean.TRUE.equals(tx.execute(s -> next()))) return;
