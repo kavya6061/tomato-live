@@ -1,0 +1,34 @@
+CREATE TABLE users (
+  id BIGSERIAL PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('CUSTOMER','RESTAURANT','RIDER','ADMIN')),
+  capacity INT NOT NULL DEFAULT 2,
+  load INT NOT NULL DEFAULT 0 CHECK (load >= 0 AND load <= capacity)
+);
+CREATE TABLE orders (
+  id BIGSERIAL PRIMARY KEY,
+  customer_id BIGINT NOT NULL REFERENCES users,
+  restaurant_id BIGINT NOT NULL REFERENCES users,
+  rider_id BIGINT REFERENCES users,
+  status TEXT NOT NULL DEFAULT 'PLACED',
+  total NUMERIC(10,2) NOT NULL,
+  lat DOUBLE PRECISION NOT NULL,
+  lng DOUBLE PRECISION NOT NULL,
+  paid BOOLEAN NOT NULL DEFAULT FALSE,
+  idem_key TEXT NOT NULL,
+  request_body TEXT NOT NULL,
+  UNIQUE (customer_id, idem_key)
+);
+CREATE TABLE offers (
+  id BIGSERIAL PRIMARY KEY,
+  order_id BIGINT NOT NULL REFERENCES orders,
+  rider_id BIGINT NOT NULL REFERENCES users,
+  status TEXT NOT NULL DEFAULT 'PENDING',
+  expires_at TIMESTAMPTZ NOT NULL
+);
+CREATE UNIQUE INDEX one_live_offer ON offers(order_id) WHERE status IN ('PENDING','ACCEPTED');
+CREATE TABLE jobs (
+  order_id BIGINT PRIMARY KEY REFERENCES orders,
+  run_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
